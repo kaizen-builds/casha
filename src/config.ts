@@ -42,19 +42,21 @@ export function aiBackendsFromEnv(env: NodeJS.ProcessEnv): AiBackendConfig[] {
   const openservKey = env.OPENSERV_API_KEY?.trim();
   const openservUrl = env.OPENSERV_BASE_URL?.trim() || 'https://inference-api.openserv.ai/v1';
   if (openservKey) {
-    backends.push({
-      name: 'openserv-primary',
-      apiKey: openservKey,
-      baseURL: openservUrl,
-      model: env.OPENSERV_MODEL?.trim() || 'gemini-3-flash-preview',
-      handles: ['text', 'image', 'audio'],
-    });
+    // Text goes to the fast model first: Gemini 3 Flash thinks before it answers and often took 12s+ for a
+    // short Pidgin line. Photos and voice notes skip this one (it reads text only) and go to Gemini.
     backends.push({
       name: 'openserv-fast-text',
       apiKey: openservKey,
       baseURL: openservUrl,
       model: env.OPENSERV_FALLBACK_MODEL?.trim() || 'gpt-5.4-mini',
       handles: ['text'],
+    });
+    backends.push({
+      name: 'openserv-primary',
+      apiKey: openservKey,
+      baseURL: openservUrl,
+      model: env.OPENSERV_MODEL?.trim() || 'gemini-3-flash-preview',
+      handles: ['text', 'image', 'audio'],
     });
   }
   const geminiKey = env.GEMINI_API_KEY?.trim();

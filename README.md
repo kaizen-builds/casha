@@ -45,8 +45,8 @@ Node 22, TypeScript, [grammY](https://grammy.dev), SQLite (better-sqlite3).
   check the signature, store each payment once (Paystack retries), and route it to the shop
   that owns the receiving account number. Casha then pings that shop.
 - `src/engine/` is the conversation logic, separate from Telegram (`src/bot/`).
-- `src/ai/` uses OpenServ `gemini-3-flash-preview` for text, photos and voice, then OpenServ
-  `gpt-5.4-mini` for text, then your Gemini key, then a built-in rule parser for simple text.
+- `src/ai/` reads text with OpenServ `gpt-5.4-mini` first (fastest), then OpenServ `gemini-3-flash-preview`,
+  then your Gemini key, then a built-in rule parser. Photos and voice notes use Gemini.
   Voice notes are converted to MP3 with ffmpeg first.
 - Money is stored as whole kobo; times in UTC, shown in Lagos time.
 - **Speed.** Each chat gets its own lane (`src/bot/lanes.ts`): one shop's slow voice note never makes another

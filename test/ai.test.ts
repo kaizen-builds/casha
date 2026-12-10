@@ -23,11 +23,11 @@ const ctx = { today: '2026-12-10', timezone: 'Africa/Lagos', customers: [] };
 const intentJson = JSON.stringify({ intent: 'check_payment', language: 'pcm', customer_name: 'Chinedu', amount: 85000, bank: null, reference: null, time: null, items: null, paid: null, due: null, period: null, clarification: null });
 
 describe('AI fallback chain', () => {
-  it('builds the chain from env: OpenServ Gemini, OpenServ gpt-5.4-mini (text), then Gemini direct', () => {
+  it('builds the chain from env: OpenServ gpt-5.4-mini (text, fastest), OpenServ Gemini, then Gemini direct', () => {
     const chain = aiBackendsFromEnv({ OPENSERV_API_KEY: 'k1', GEMINI_API_KEY: 'k2' });
     expect(chain.map((b) => [b.name, b.model, b.handles.join('+')])).toEqual([
-      ['openserv-primary', 'gemini-3-flash-preview', 'text+image+audio'],
       ['openserv-fast-text', 'gpt-5.4-mini', 'text'],
+      ['openserv-primary', 'gemini-3-flash-preview', 'text+image+audio'],
       ['gemini-direct', 'gemini-3-flash-preview', 'text+image+audio'],
     ]);
     expect(chain[0].baseURL).toBe('https://inference-api.openserv.ai/v1');
