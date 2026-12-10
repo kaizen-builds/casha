@@ -117,3 +117,33 @@ describe('JSON extraction', () => {
     expect(() => extractJson('nothing')).toThrow();
   });
 });
+
+describe('speed', () => {
+  it('runs one chat in order but never makes other chats wait', async () => {
+    const { laneRunner } = await import('../src/bot/lanes.js');
+    const lane = laneRunner(() => undefined);
+    const log: string[] = [];
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const h = (ctx: { chat: { id: number }; tag: string; ms: number }) =>
+      lane(ctx, async () => {
+        await wait(ctx.ms);
+        log.push(ctx.tag);
+      });
+    h({ chat: { id: 1 }, tag: 'shopA-slow', ms: 60 });
+    h({ chat: { id: 1 }, tag: 'shopA-next', ms: 0 });
+    h({ chat: { id: 2 }, tag: 'shopB', ms: 0 });
+    await wait(100);
+    expect(log).toEqual(['shopB', 'shopA-slow', 'shopA-next']);
+  });
+
+  it('answers plain questions without calling the AI', async () => {
+    const { AiService } = await import('../src/ai/service.js');
+    let calls = 0;
+    const backend = { name: 'slow', handles: ['text'] as const, complete: async () => { calls++; return '{}'; } };
+    const ai = new AiService([backend], () => undefined);
+    const ctx = { today: '2026-12-10', timezone: 'Africa/Lagos', customers: [] };
+    expect((await ai.parseText('who dey owe me?', ctx)).intent).toBe('who_owes');
+    expect((await ai.parseText('Wetin I sell today?', ctx)).intent).toBe('report');
+    expect(calls).toBe(0);
+  });
+});

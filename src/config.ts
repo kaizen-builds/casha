@@ -79,7 +79,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     telegramToken: required(env, 'TELEGRAM_BOT_TOKEN'),
     ai,
-    aiTimeoutMs: Number(env.AI_TIMEOUT_MS ?? 30000),
+    aiTimeoutMs: Number(env.AI_TIMEOUT_MS ?? 12000),
     databasePath: env.DATABASE_PATH?.trim() || './data/casha.db',
     ffmpegPath: env.FFMPEG_PATH?.trim() || 'ffmpeg',
     timezone: env.TIMEZONE?.trim() || 'Africa/Lagos',

@@ -31,7 +31,7 @@ export class OpenAICompatibleBackend implements ChatBackend {
     this.name = cfg.name;
     this.handles = cfg.handles;
     this.model = cfg.model;
-    this.client = new OpenAI({ apiKey: cfg.apiKey, baseURL: cfg.baseURL, timeout: timeoutMs, maxRetries: 1 });
+    this.client = new OpenAI({ apiKey: cfg.apiKey, baseURL: cfg.baseURL, timeout: timeoutMs, maxRetries: 0 }); // the next model in the chain is the retry
   }
 
   async complete(req: CompletionRequest): Promise<string> {

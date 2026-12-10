@@ -49,6 +49,9 @@ Node 22, TypeScript, [grammY](https://grammy.dev), SQLite (better-sqlite3).
   `gpt-5.4-mini` for text, then your Gemini key, then a built-in rule parser for simple text.
   Voice notes are converted to MP3 with ffmpeg first.
 - Money is stored as whole kobo; times in UTC, shown in Lagos time.
+- **Speed.** Each chat gets its own lane (`src/bot/lanes.ts`): one shop's slow voice note never makes another
+  shop wait. Plain questions ("who dey owe me?", "wetin I sell today?", help, export) skip the AI and answer
+  at once. Each AI model gets 12 seconds (`AI_TIMEOUT_MS`), then Casha moves to the next one.
 
 ## Run it on your computer
 
@@ -57,7 +60,7 @@ You need Node 22+ and ffmpeg.
 ```bash
 npm install
 cp .env.example .env        # fill in what you have
-npm test                    # 60 tests, AI and Paystack stubbed, no keys needed
+npm test                    # 62 tests, AI and Paystack stubbed, no keys needed
 npm run chat                # talk to Casha in the terminal (test feed, no Telegram)
 npm run dev                 # the real bot, with TELEGRAM_BOT_TOKEN in .env
 ```

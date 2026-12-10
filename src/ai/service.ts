@@ -27,6 +27,12 @@ export interface Ai {
 type Logger = (msg: string) => void;
 
 /**
+ * Plain questions and commands the rule parser reads reliably. These are answered at once, with no AI call:
+ * the AI adds nothing for "who dey owe me?" and would only add seconds.
+ */
+const INSTANT = new Set<TextIntent['intent']>(['who_owes', 'report', 'export', 'greeting', 'help']);
+
+/**
  * Runs each request down the fallback chain: OpenServ Gemini, then OpenServ gpt-5.4-mini (text only),
  * then Gemini direct. Text has a last resort: the built-in rule parser.
  */
@@ -48,6 +54,8 @@ export class AiService implements Ai {
   }
 
   async parseText(text: string, ctx: IntentContext): Promise<TextIntent> {
+    const quick = ruleParse(text);
+    if (INSTANT.has(quick.intent)) return quick;
     const result = await this.firstThatWorks('text', async (b) => {
       const raw = await b.complete({
         system: intentSystemPrompt(ctx),
@@ -56,7 +64,7 @@ export class AiService implements Ai {
       });
       return TextIntentSchema.parse(extractJson(raw));
     });
-    return result ?? ruleParse(text);
+    return result ?? quick;
   }
 
   async readReceipt(image: Buffer, mimeType: string, caption?: string): Promise<ReceiptReading | null> {

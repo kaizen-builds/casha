@@ -2,6 +2,7 @@ import { Bot, InlineKeyboard, InputFile, type Context } from 'grammy';
 import type { Engine } from '../engine/engine.js';
 import { COMMANDS, type CommandName, type Incoming, type Outgoing } from '../engine/types.js';
 import { messages } from '../i18n/messages.js';
+import { laneRunner } from './lanes.js';
 
 /** Bot API limit for files a bot can download. */
 const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
@@ -40,6 +41,7 @@ export async function deliver(bot: Bot, chatId: number, outs: Outgoing[]): Promi
 
 export function createBot(token: string, engine: Engine): Bot {
   const bot = new Bot(token);
+  const lane = laneRunner();
 
   // Money and records stay out of group chats.
   bot.use(async (ctx, next) => {
@@ -50,46 +52,54 @@ export function createBot(token: string, engine: Engine): Bot {
     await next();
   });
 
+  const typing = (ctx: Context) => ctx.replyWithChatAction('typing').catch(() => undefined);
   const run = async (ctx: Context, incoming: Incoming) => {
     if (!ctx.from || !ctx.chat) return;
-    await ctx.replyWithChatAction('typing').catch(() => undefined);
+    void typing(ctx);
     const outs = await engine.handle({ id: ctx.from.id, firstName: ctx.from.first_name }, incoming);
     await deliver(bot, ctx.chat.id, outs);
   };
 
   for (const command of COMMANDS) {
     bot.command(command, (ctx) =>
-      run(ctx, { type: 'command', command: command as CommandName, args: typeof ctx.match === 'string' ? ctx.match : '', messageId: ctx.msg.message_id }),
+      lane(ctx, () =>
+        run(ctx, { type: 'command', command: command as CommandName, args: typeof ctx.match === 'string' ? ctx.match : '', messageId: ctx.msg.message_id }),
+      ),
     );
   }
 
-  bot.on('message:text', (ctx) => run(ctx, { type: 'text', text: ctx.msg.text, messageId: ctx.msg.message_id }));
+  bot.on('message:text', (ctx) => lane(ctx, () => run(ctx, { type: 'text', text: ctx.msg.text, messageId: ctx.msg.message_id })));
 
-  bot.on(['message:voice', 'message:audio'], async (ctx) => {
+  bot.on(['message:voice', 'message:audio'], (ctx) => lane(ctx, async () => {
     const media = ctx.msg.voice ?? ctx.msg.audio;
     if (!media) return;
+    void typing(ctx); // show it while the file downloads, not after
     const audio = await download(ctx, token);
     await run(ctx, { type: 'voice', audio, durationSec: media.duration ?? 0, messageId: ctx.msg.message_id });
-  });
+  }));
 
-  bot.on('message:photo', async (ctx) => {
+  bot.on('message:photo', (ctx) => lane(ctx, async () => {
+    void typing(ctx);
     const image = await download(ctx, token); // ctx.getFile picks the largest size
     await run(ctx, { type: 'photo', image, mimeType: 'image/jpeg', caption: ctx.msg.caption, messageId: ctx.msg.message_id });
-  });
+  }));
 
   // Screenshots sent "as file" arrive as documents.
-  bot.on('message:document', async (ctx) => {
+  bot.on('message:document', (ctx) => lane(ctx, async () => {
     const mime = ctx.msg.document.mime_type ?? '';
     if (!mime.startsWith('image/')) return;
+    void typing(ctx);
     const image = await download(ctx, token);
     await run(ctx, { type: 'photo', image, mimeType: mime, caption: ctx.msg.caption, messageId: ctx.msg.message_id });
-  });
+  }));
 
-  bot.on('callback_query:data', async (ctx) => {
-    await ctx.answerCallbackQuery().catch(() => undefined);
+  bot.on('callback_query:data', (ctx) => {
+    void ctx.answerCallbackQuery().catch(() => undefined); // stop the button spinner at once, even if the chat is busy
+    lane(ctx, async () => {
     // Remove the buttons so the same card can't be pressed twice.
     await ctx.editMessageReplyMarkup({ reply_markup: undefined }).catch(() => undefined);
     await run(ctx, { type: 'callback', data: ctx.callbackQuery.data });
+    });
   });
 
   bot.catch((err) => console.error('[bot] update failed:', err.error));
