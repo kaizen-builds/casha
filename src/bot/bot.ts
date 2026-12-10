@@ -99,6 +99,7 @@ export function createBot(token: string, engine: Engine): Bot {
 /** The command menu users see. /sim_credit stays hidden on purpose. */
 export const MENU_COMMANDS = [
   { command: 'start', description: 'Set up your shop' },
+  { command: 'account', description: 'Your Casha account number' },
   { command: 'report', description: 'Today’s sales and chart' },
   { command: 'owing', description: 'Who owes you' },
   { command: 'export', description: 'Download your records (CSV)' },

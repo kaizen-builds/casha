@@ -5,6 +5,36 @@ import type { Ai, IntentContext } from '../src/ai/service.js';
 import type { ReceiptReading, TextIntent } from '../src/ai/schemas.js';
 import { ruleParse } from '../src/ai/ruleParser.js';
 import type { Incoming, Outgoing } from '../src/engine/types.js';
+import type { DedicatedAccount, PaystackApi, PaystackCustomer } from '../src/paystack/client.js';
+
+/** Paystack stub: records calls and hands out test-bank accounts. */
+export class StubPaystack implements PaystackApi {
+  testMode = true;
+  calls: string[] = [];
+  customers: { email: string; firstName: string; lastName: string; phone: string }[] = [];
+  failNext = 0;
+  pending = false;
+  private next = 9930000001;
+
+  async createCustomer(input: { email: string; firstName: string; lastName: string; phone: string }): Promise<PaystackCustomer> {
+    this.calls.push('createCustomer');
+    if (this.failNext > 0) {
+      this.failNext--;
+      throw new Error('Paystack is down');
+    }
+    this.customers.push(input);
+    return { code: `CUS_test${this.customers.length}`, id: 500 + this.customers.length };
+  }
+  async createDedicatedAccount(customerCode: string): Promise<DedicatedAccount | null> {
+    this.calls.push(`createDedicatedAccount:${customerCode}`);
+    if (this.pending) return null;
+    return { accountNumber: String(this.next++), bankName: 'Test Bank', accountName: 'CASHA/EMMY PROVISIONS' };
+  }
+  async findDedicatedAccount(_customerId: number): Promise<DedicatedAccount | null> {
+    this.calls.push('findDedicatedAccount');
+    return null;
+  }
+}
 
 /** AI stub: text goes through the rule parser unless a test overrides it; photos and audio are looked up by content. */
 export class StubAi implements Ai {
@@ -50,7 +80,7 @@ export const OWNER = { id: 1001, firstName: 'Emmy' };
 export const STAFF = { id: 2002, firstName: 'Bayo' };
 export const PIN = '4826';
 
-export function setup(startIso = '2026-12-10T13:14:00Z') {
+export function setup(startIso = '2026-12-10T13:14:00Z', opts: { paystack?: PaystackApi } = {}) {
   let now = new Date(startIso);
   const clock = () => now;
   const db = openDatabase(':memory:');
@@ -60,6 +90,7 @@ export function setup(startIso = '2026-12-10T13:14:00Z') {
     repo,
     ai,
     convertAudio: async (b) => b, // the stub "converts" by passing the bytes through
+    paystack: opts.paystack,
     now: clock,
     options: { botUsername: 'CashaTestBot' },
     log: () => undefined,
@@ -90,7 +121,14 @@ export function setup(startIso = '2026-12-10T13:14:00Z') {
       await api.cmd(OWNER, 'start');
       await api.text(OWNER, 'Emmy Provisions');
       await api.text(OWNER, PIN);
-      return api.text(OWNER, PIN);
+      const out = await api.text(OWNER, PIN);
+      return opts.paystack ? api.text(OWNER, '0803 123 4567') : out;
+    },
+    /** Adds Bayo as staff through an invite link. */
+    async addStaff() {
+      const invite = texts(await api.cmd(OWNER, 'addstaff'));
+      const code = invite.match(/start=(join_[a-f0-9]+)/)![1];
+      return api.cmd(STAFF, 'start', code);
     },
   };
   return api;

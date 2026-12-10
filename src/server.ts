@@ -1,19 +1,28 @@
 import { createServer, type Server } from 'node:http';
 import type { Repo } from './db/repo.js';
-import { paystackEventToCredit, verifyPaystackSignature } from './feed/paystackWebhook.js';
+import { storePaystackEvent, verifyPaystackSignature, type WebhookOutcome } from './feed/paystackWebhook.js';
+
+export interface ServerOptions {
+  port: number;
+  repo: Repo;
+  paystackSecretKey?: string;
+  /** Called after a new credit is stored, to announce it in the shop's chat. */
+  onCredit?: (outcome: Extract<WebhookOutcome, { kind: 'stored' }>) => Promise<void> | void;
+  log?: (msg: string) => void;
+}
 
 /**
- * Small HTTP server: /health for Railway, and an optional Paystack webhook that writes
- * real credits into one shop's payments feed. The webhook is off unless PAYSTACK_SECRET_KEY
- * and PAYSTACK_SHOP_ID are both set.
+ * Small HTTP server: GET /health for Railway, and POST /webhooks/paystack, where Paystack reports
+ * money landing in a shop's Casha account. The webhook is off unless PAYSTACK_SECRET_KEY is set.
  */
-export function startServer(opts: { port: number; repo: Repo; paystackSecretKey?: string; paystackShopId?: number }): Server {
-  const server = createServer((req, res) => {
+export function createCashaServer(opts: ServerOptions): Server {
+  const log = opts.log ?? ((m) => console.log(m));
+  return createServer((req, res) => {
     if (req.method === 'GET' && (req.url === '/health' || req.url === '/')) {
       res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
       return;
     }
-    if (req.method === 'POST' && req.url === '/webhooks/paystack' && opts.paystackSecretKey && opts.paystackShopId) {
+    if (req.method === 'POST' && req.url === '/webhooks/paystack' && opts.paystackSecretKey) {
       const chunks: Buffer[] = [];
       let size = 0;
       req.on('data', (c: Buffer) => {
@@ -27,26 +36,29 @@ export function startServer(opts: { port: number; repo: Repo; paystackSecretKey?
           res.writeHead(401).end();
           return;
         }
+        let outcome: WebhookOutcome;
         try {
-          const credit = paystackEventToCredit(JSON.parse(raw.toString('utf8')));
-          if (credit) {
-            try {
-              opts.repo.addCredit({ shopId: opts.paystackShopId!, ...credit, source: 'paystack' });
-            } catch (err) {
-              // A duplicate reference means Paystack retried an event we already stored.
-              if (!/UNIQUE/.test((err as Error).message)) throw err;
-            }
-          }
-          res.writeHead(200).end();
+          outcome = storePaystackEvent(opts.repo, JSON.parse(raw.toString('utf8')));
         } catch (err) {
-          console.error('[webhook] bad Paystack payload:', (err as Error).message);
+          log(`[webhook] bad Paystack payload: ${(err as Error).message}`);
           res.writeHead(400).end();
+          return;
+        }
+        // Answer Paystack straight away; the chat announcement happens after.
+        res.writeHead(200).end();
+        if (outcome.kind === 'ignored') log(`[webhook] ignored: ${outcome.reason}`);
+        if (outcome.kind === 'stored') {
+          Promise.resolve(opts.onCredit?.(outcome)).catch((err) => log(`[webhook] announcement failed: ${(err as Error).message}`));
         }
       });
       return;
     }
     res.writeHead(404).end();
   });
+}
+
+export function startServer(opts: ServerOptions): Server {
+  const server = createCashaServer(opts);
   server.listen(opts.port, () => console.log(`[casha] HTTP server on :${opts.port}`));
   return server;
 }

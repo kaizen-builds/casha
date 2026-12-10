@@ -23,6 +23,12 @@ export interface ShopRow {
   owner_user_id: number;
   pin_hash: string | null;
   staff_invite_code: string | null;
+  owner_phone: string | null;
+  paystack_customer_code: string | null;
+  paystack_customer_id: number | null;
+  account_number: string | null;
+  account_bank: string | null;
+  account_name: string | null;
 }
 
 export interface CreditRow {
@@ -153,6 +159,26 @@ export class Repo {
     this.db.prepare('UPDATE shops SET pin_hash = ? WHERE id = ?').run(pinHash, shopId);
   }
 
+  setShopPhone(shopId: number, phone: string): void {
+    this.db.prepare('UPDATE shops SET owner_phone = ? WHERE id = ?').run(phone, shopId);
+  }
+
+  setShopPaystackCustomer(shopId: number, code: string, id: number | null): void {
+    this.db.prepare('UPDATE shops SET paystack_customer_code = ?, paystack_customer_id = ? WHERE id = ?').run(code, id, shopId);
+  }
+
+  setShopAccount(shopId: number, a: { number: string; bank: string; name: string }): void {
+    this.db.prepare('UPDATE shops SET account_number = ?, account_bank = ?, account_name = ? WHERE id = ?').run(a.number, a.bank, a.name, shopId);
+  }
+
+  shopByAccountNumber(accountNumber: string): ShopRow | undefined {
+    return this.db.prepare('SELECT * FROM shops WHERE account_number = ?').get(accountNumber) as ShopRow | undefined;
+  }
+
+  shopByPaystackCustomer(code: string): ShopRow | undefined {
+    return this.db.prepare('SELECT * FROM shops WHERE paystack_customer_code = ?').get(code) as ShopRow | undefined;
+  }
+
   setInviteCode(shopId: number, code: string): void {
     this.db.prepare('UPDATE shops SET staff_invite_code = ? WHERE id = ?').run(code, shopId);
   }
@@ -225,6 +251,20 @@ export class Repo {
         this.ts(),
       );
     return this.getCredit(Number(info.lastInsertRowid))!;
+  }
+
+  /**
+   * Stores a credit unless the same provider reference is already stored for this shop.
+   * Paystack retries webhooks, so the same event can arrive more than once.
+   */
+  addCreditOnce(c: Parameters<Repo['addCredit']>[0]): { credit: CreditRow; isNew: boolean } {
+    if (c.reference) {
+      const existing = this.db
+        .prepare('SELECT * FROM credits WHERE shop_id = ? AND source = ? AND reference = ?')
+        .get(c.shopId, c.source, c.reference) as CreditRow | undefined;
+      if (existing) return { credit: existing, isNew: false };
+    }
+    return { credit: this.addCredit(c), isNew: true };
   }
 
   getCredit(id: number): CreditRow | undefined {

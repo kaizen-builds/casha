@@ -12,7 +12,7 @@ describe('payment check', () => {
     const t = await ready();
     t.ai.receipts.set('fake.jpg', receipt({ amount: 85000, sender_name: 'CHINEDU OKAFOR', sender_bank: 'GTBank', reference: '000013261210131200012345678901', timestamp: '2026-12-10T14:12:00+01:00' }));
     const out = await t.photo(OWNER, 'fake.jpg', 'abeg check am');
-    expect(texts(out)).toContain('❌ <b>I no see this money for your account. No release goods o.</b>');
+    expect(texts(out)).toContain('❌ <b>This money no land for your Casha account. No release goods o.</b>');
     expect(button(out, 'chk:re:')).toBeTruthy();
     expect(t.repo.allChecks(1)[0].verdict).toBe('not_found');
     expect(t.repo.allSales(1)).toHaveLength(0);
@@ -22,7 +22,8 @@ describe('payment check', () => {
     const t = await ready();
     const sim = await t.cmd(OWNER, 'sim_credit', '85000 CHINEDU OKAFOR GTBank');
     expect(sim[0]).toMatchObject({ type: 'delete' });
-    expect(texts(sim)).toMatch(/Test credit added: ₦85,000 from CHINEDU OKAFOR \(GTBank\) · 2:14pm/);
+    expect(texts(sim)).toMatch(/🧪 💰 <b>₦85,000 from CHINEDU OKAFOR landed<\/b> in your Casha account \(GTBank\) · 2:14pm/);
+    expect(button(sim, 'cr:sale:')).toBeTruthy();
 
     t.advance(60_000);
     t.ai.receipts.set('real.jpg', receipt({ amount: 85000, sender_name: 'Chinedu Okafor', sender_bank: 'GTBank', reference: 'NIP-20261210-778812', timestamp: '2026-12-10T14:13:30+01:00' }));
@@ -89,7 +90,7 @@ describe('payment check', () => {
     const t = await ready();
     t.ai.receipts.set('edited.png', receipt({ amount: 50000, sender_name: 'TOLU', reference: '12AB', timestamp: '2026-12-11T09:00:00+01:00', suspicious_signs: ['Amount font differs from the rest'] }));
     const s = texts(await t.photo(OWNER, 'edited.png'));
-    expect(s).toMatch(/can't find this money/);
+    expect(s).toMatch(/hasn't landed in your Casha account/);
     expect(s).toMatch(/Signs this receipt may be fake/);
     expect(s).toMatch(/time is in the future/);
     expect(s).toMatch(/reference doesn't look like/);

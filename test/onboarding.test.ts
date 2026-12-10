@@ -59,8 +59,8 @@ describe('onboarding', () => {
     const t = setup();
     await t.onboard();
     expect(texts(await t.cmd(OWNER, 'pidgin'))).toMatch(/Pidgin/);
-    expect(texts(await t.text(OWNER, 'Chinedu says he sent 85k'))).toMatch(/I no see this money/);
+    expect(texts(await t.text(OWNER, 'Chinedu says he sent 85k'))).toMatch(/This money no land/);
     await t.cmd(OWNER, 'english');
-    expect(texts(await t.text(OWNER, 'Chinedu says he sent 85k'))).toMatch(/can't find this money/);
+    expect(texts(await t.text(OWNER, 'Chinedu says he sent 85k'))).toMatch(/hasn't landed/);
   });
 });

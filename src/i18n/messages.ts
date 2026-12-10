@@ -44,10 +44,41 @@ export function messages(lang: Lang) {
       : 'That PIN is too easy to guess (like 1234 or 0000). Pick another 4 digits.',
     pinConfirm: P ? 'Send the same PIN again to confirm.' : 'Send the same PIN again to confirm.',
     pinMismatch: P ? 'The two PIN no match. Make we start again: send new 4-digit PIN.' : "The two PINs don't match. Let's start again: send a new 4-digit PIN.",
-    onboarded: (shop: string) =>
-      P
-        ? `✅ <b>${esc(shop)}</b> don set! 🧪 Test mode: your payments feed na test feed for now.\n\nTry am:\n• Forward customer receipt screenshot\n• "Chinedu say e don send 85k"\n• "Mama Ngozi carry 3 paint for credit, 15k, she go pay Friday"\n• "Who dey owe me?"\n\nAdd staff with /addstaff.`
-        : `✅ <b>${esc(shop)}</b> is set up! 🧪 Test mode: your payments feed is a test feed for now.\n\nTry:\n• Forward a customer's receipt screenshot\n• "Chinedu says he sent 85k"\n• "Mama Ngozi took 3 paint on credit, 15k, she'll pay Friday"\n• "Who owes me?"\n\nAdd staff with /addstaff.`,
+    onboarded: (shop: string, live: boolean) =>
+      (P ? `✅ <b>${esc(shop)}</b> don set!\n` : `✅ <b>${esc(shop)}</b> is set up!\n`) +
+      (live
+        ? P
+          ? '💰 Anytime money land for your Casha account, I go ping you sharp sharp. <b>No check screenshot. Wait for Casha.</b>\n'
+          : "💰 Whenever money lands in your Casha account, I'll ping you right away. <b>Don't check the screenshot. Wait for Casha.</b>\n"
+        : P
+          ? '🧪 Test mode: Casha account never on for this server, so money go come from the test feed.\n'
+          : "🧪 Test mode: Casha accounts aren't on for this server, so money comes from the test feed.\n") +
+      (P
+        ? '\nTry am:\n• "Mama Ngozi carry 3 paint for credit, 15k, she go pay Friday"\n• "Who dey owe me?"\n• "Wetin I sell today?"\n• Forward receipt if customer say e don pay\n\n/account show your account again · /addstaff add staff'
+        : '\nTry:\n• "Mama Ngozi took 3 paint on credit, 15k, she\'ll pay Friday"\n• "Who owes me?"\n• "What did I sell today?"\n• Forward a receipt if a customer says they paid\n\n/account shows your account again · /addstaff adds staff'),
+    askPhone: P
+      ? '📱 Last step: send your phone number (like 08031234567). Paystack need am to open your Casha account.'
+      : '📱 Last step: send your phone number (like 08031234567). Paystack needs it to open your Casha account.',
+    phoneInvalid: P ? 'That number no correct. Send am like 08031234567.' : "That number doesn't look right. Send it like 08031234567.",
+    accountCard: (a: { bank: string; number: string; name: string }, testMode: boolean) =>
+      (P ? '🏦 <b>Your Casha account</b>\n' : '🏦 <b>Your Casha account</b>\n') +
+      `${P ? 'Bank' : 'Bank'}: ${esc(a.bank)}\n` +
+      `${P ? 'Account number' : 'Account number'}: <code>${esc(a.number)}</code>\n` +
+      `${P ? 'Name' : 'Name'}: ${esc(a.name)}\n\n` +
+      (P
+        ? 'Make customers pay here. Once money land, I go tell you and your staff.'
+        : "Ask customers to pay here. As soon as money lands, I'll tell you and your staff.") +
+      (testMode ? (P ? '\n🧪 Paystack test mode: only test money fit enter.' : '\n🧪 Paystack test mode: only test money can come in.') : ''),
+    accountPending: P
+      ? '⏳ Paystack still dey open your account. Send /account small time to see am.'
+      : '⏳ Paystack is still opening your account. Send /account in a little while to see it.',
+    accountFailed: P
+      ? "I no fit open your Casha account now. Send /account make I try again."
+      : "I couldn't open your Casha account just now. Send /account and I'll try again.",
+    accountOff: P
+      ? '🧪 Casha account no dey on for this server (no Paystack key). For now money dey come from the test feed.'
+      : "🧪 Casha accounts aren't on for this server (no Paystack key). For now money comes from the test feed.",
+    accountNotYet: P ? 'The shop owner never open the Casha account yet.' : "The shop owner hasn't opened the Casha account yet.",
     alreadySetUp: (shop: string, role: string) =>
       P ? `You don already set up for <b>${esc(shop)}</b> (${role}). Send /help to see wetin I fit do.` : `You're already set up with <b>${esc(shop)}</b> (${role}). Send /help to see what I can do.`,
     staffJoined: (shop: string) =>
@@ -74,8 +105,8 @@ export function messages(lang: Lang) {
     help: (isOwner: boolean) =>
       (P ? '<b>Wetin I fit do</b>\n' : '<b>What I can do</b>\n') +
       (P
-        ? '🔍 <b>Check payment:</b> forward receipt screenshot or SMS, or say "Chinedu say e don send 85k".\n'
-        : '🔍 <b>Check a payment:</b> forward a receipt screenshot or SMS, or say "Chinedu says he sent 85k".\n') +
+        ? '💰 <b>Money land?</b> I go ping you the moment money enter your Casha account (/account).\n🔍 <b>Check payment:</b> forward receipt screenshot or SMS, or say "Chinedu say e don send 85k".\n'
+        : '💰 <b>Money landed?</b> I ping you the moment money enters your Casha account (/account).\n🔍 <b>Check a payment:</b> forward a receipt screenshot or SMS, or say "Chinedu says he sent 85k".\n') +
       (isOwner
         ? P
           ? '🧾 <b>Record sale:</b> "Tunde buy 2 carton indomie, 18k, e pay"\n📒 <b>Credit:</b> "Mama Ngozi carry 3 paint for credit, 15k, she go pay Friday"\n💵 <b>Debt payment:</b> "Mama Ngozi don pay 10k"\n👀 "Who dey owe me?"\n📊 "Wetin I sell today?" or "this week?"\n📦 /export · 👥 /addstaff · /staff\n🗣 /pidgin or /english'
@@ -108,10 +139,20 @@ export function messages(lang: Lang) {
       P
         ? `✅ <b>${n(amount)} from ${esc(sender)} don enter ${time}.</b> Release goods.`
         : `✅ <b>${n(amount)} from ${esc(sender)} arrived at ${time}.</b> Release the goods.`,
-    notFound: P ? '❌ <b>I no see this money for your account. No release goods o.</b>' : "❌ <b>I can't find this money in your account. Don't release the goods.</b>",
+    notFound: P ? '❌ <b>This money no land for your Casha account. No release goods o.</b>' : "❌ <b>This money hasn't landed in your Casha account. Don't release the goods.</b>",
     notFoundHint: P
-      ? 'If dem just send am, wait small and tap Check again. Bank fit delay.'
-      : 'If they only just sent it, wait a little and tap Check again. Banks can be slow.',
+      ? 'If dem just send am, wait for my ping or tap Check again. If dem pay into another account, I no fit see am: check your bank app.'
+      : "If they only just sent it, wait for my ping or tap Check again. If they paid into another account, I can't see it: check your bank app.",
+
+    // Money landing in the Casha account
+    landed: (amount: number, sender: string, bank: string | undefined, time: string, test: boolean) =>
+      (test ? '🧪 ' : '') +
+      (P
+        ? `💰 <b>${n(amount)} from ${esc(sender)} don land</b> for your Casha account${bank ? ` (${esc(bank)})` : ''} · ${time}. Release goods.`
+        : `💰 <b>${n(amount)} from ${esc(sender)} landed</b> in your Casha account${bank ? ` (${esc(bank)})` : ''} · ${time}. Release the goods.`),
+    landedAsk: P ? 'Wetin be this money?' : 'What is this money for?',
+    creditRecorded: P ? 'This money don already enter your books.' : 'This money is already in your books.',
+    askDebtPayer: (amount: number) => (P ? `Who pay the ${n(amount)}? Send the customer name.` : `Who paid the ${n(amount)}? Send the customer's name.`),
     amountMismatch: (claimed: number, actual: number, sender: string) =>
       P
         ? `⚠️ <b>Amount no match.</b> Receipt say ${n(claimed)}, only ${n(actual)} enter from ${esc(sender)}.`
@@ -246,8 +287,6 @@ export function messages(lang: Lang) {
     exportCaption: P ? '📦 Your records (CSV). Keep am safe: the law want 6 years of records.' : '📦 Your records (CSV). Keep them safe: the law asks for 6 years of records.',
 
     // Demo feed
-    simCredit: (amount: number, sender: string, bank: string | undefined, time: string) =>
-      `🧪 ${P ? 'Test credit don land' : 'Test credit added'}: ${n(amount)} from ${esc(sender)}${bank ? ` (${esc(bank)})` : ''} · ${time}`,
     simUsage: 'Usage: /sim_credit 85000 CHINEDU OKAFOR GTBank [ref=ABC123] [at=14:05]',
     simDisabled: P ? 'Test feed command no dey on for this server.' : 'The test feed command is turned off on this server.',
 
@@ -261,6 +300,8 @@ export function messages(lang: Lang) {
       credit: P ? '📒 Credit' : '📒 Credit',
       delete: '🗑 Delete',
       remove: (name: string) => `➖ ${name}`.slice(0, 60),
+      recordSale: P ? '🧾 Na sale' : '🧾 A sale',
+      debtPayment: P ? '💳 Na debt payment' : '💳 A debt payment',
     },
   };
 }

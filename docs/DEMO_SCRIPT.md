@@ -1,33 +1,29 @@
 # Casha 2-minute demo script
 
-Record your phone screen with the Casha chat open. Everything below runs in **test mode**:
-the "money" comes from the hidden `/sim_credit` command, which Casha deletes from the chat
-as soon as it runs, so it does not show in the recording. Send it a few seconds before you
-need the credit, or record that part off camera.
+Pitch line: **"Don't check the screenshot. Wait for Casha."**
 
 **Before you film**
-- Check the news figures in the opening (₦7.56m, the Ogun arrest, and any NIBSS fraud figure)
-  against the original reports. They came from the project brief and I have not verified them.
-- Run `/pidgin` once if you want every reply in Pidgin regardless of what you type.
-- Optional: `npm run seed-demo -- <your Telegram user id>` adds a few past days of sample sales,
-  so the "this week" chart is not empty. Those records are made up; say so if anyone asks.
-- Prepare two receipt screenshots on your phone: one that will NOT match the feed (for the ❌
-  scene), and one for ₦85,000 from CHINEDU OKAFOR that will match. Use test receipts you made
-  for the demo, clearly not a real customer's.
+- Deploy with your Paystack **test** key and the webhook URL set (see the README checklist), then
+  `/start` the bot with a fresh shop so you have a Casha account number.
+- Rehearse one transfer first: pay ₦85,000 into the shop's account from Paystack's demo bank
+  (test mode) and check that the ping arrives. If it doesn't, use the backup below.
+- **Backup:** `/sim_credit 85000 CHINEDU OKAFOR GTBank` gives the same ping. Casha deletes the
+  command from the chat so it doesn't show in the recording.
+- Figures: the ₦7.56m Ogun arrest was reported by police on 8 Dec 2026 (iron rods and binding
+  wire). If you quote NIBSS's ₦25.85bn, call it "digital payment fraud in 2025", not fake alerts
+  only. Drop the 13% figure; no source was found for it.
+- Have one made-up "Transfer Successful" screenshot ready for the ❌ scene. Make it yourself for
+  the demo; don't use a real customer's receipt.
+- Optional: `npm run seed-demo -- <your Telegram user id>` adds sample past sales so the chart isn't
+  empty. Those records are made up.
 
-| Time | On screen | What you do / say |
-|------|-----------|-------------------|
-| 0:00 | Headline about a vendor losing ₦7.56m to fake alerts (verify first) | "Fake transfer alerts cost Nigerian vendors millions. Casha stops that, right inside Telegram." |
-| 0:15 | Forward the non-matching receipt screenshot | Casha reads it and replies ❌ "I no see this money for your account. No release goods o." Point at the ❌. |
-| 0:45 | (Off camera: `/sim_credit 85000 CHINEDU OKAFOR GTBank at=14:14`) Forward the matching receipt, or type "Chinedu say e don send 85k" | ✅ "₦85,000 from CHINEDU OKAFOR don enter 2:14pm. Release goods." It saves the sale and asks what was bought. Reply "2 bag cement" to link it. |
-| 1:10 | Send a Pidgin voice note: "Mama Ngozi carry 3 paint for credit, 15k, she go pay Friday" | Casha shows what it heard and a credit card with ✅ Save / ✏ Edit. Tap Save. Then ask "Who dey owe me?" (enter your PIN if asked), tap ✍️ Remind Mama Ngozi to get a reminder you can forward. |
-| 1:35 | Type "Wetin I sell today?" | Enter your PIN if asked. Casha replies with paid, credit and still-owed totals plus the chart. |
-| 1:50 | Closing card | "Casha: no credit, no goods. Your shop money, for your language." Next: live bank feeds and WhatsApp. |
+| Time | On screen | What happens |
+|------|-----------|--------------|
+| 0:00–0:15 | The ₦7.56m Ogun headline | "Customer say 'I don send am'. You go release goods?" |
+| 0:15–0:35 | Forward the fake screenshot | ❌ "This money no land for your Casha account. No release goods o." |
+| 0:35–1:00 | On a laptop, Paystack's demo bank sends ₦85,000 to the shop's Casha account | The phone pings: 💰 "₦85,000 from CHINEDU OKAFOR don land… Release goods." Tap **🧾 Na sale**, reply "2 bag cement", and it's linked. |
+| 1:00–1:35 | Pidgin voice note: "Mama Ngozi carry 3 paint for credit, 15k, she go pay Friday" | Tap ✅ Save. Ask "Who dey owe me?" (PIN if asked) and tap ✍️ Remind Mama Ngozi for a message to forward. |
+| 1:35–1:50 | "Wetin I sell today?" | Totals and the chart. |
+| 1:50–2:00 | Closing card | "Casha: no credit, no goods." Next: pay links per order, WhatsApp, same-day payout. |
 
-**Tips**
-- `at=HH:MM` on `/sim_credit` sets the credit's arrival time in Lagos time, so the ✅ line says
-  the time you want. Without it the credit lands "now".
-- Add `ref=FT123...` to `/sim_credit` if your test receipt shows a reference; Casha then matches
-  on the reference too, and a second check of the same receipt gets the duplicate warning.
-- For a clean take, start from a fresh shop: stop the bot, delete the database file (or point
-  `DATABASE_PATH` at a new file), start again and run `/start`.
+Tip: send `/pidgin` once before filming if you want every reply in Pidgin.

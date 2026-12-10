@@ -21,9 +21,10 @@ export type CommandName =
   | 'owing'
   | 'addstaff'
   | 'staff'
+  | 'account'
   | 'sim_credit';
 
-export const COMMANDS: CommandName[] = ['start', 'help', 'pidgin', 'english', 'cancel', 'export', 'report', 'owing', 'addstaff', 'staff', 'sim_credit'];
+export const COMMANDS: CommandName[] = ['start', 'help', 'pidgin', 'english', 'cancel', 'export', 'report', 'owing', 'addstaff', 'staff', 'account', 'sim_credit'];
 
 export type Incoming =
   | { type: 'text'; text: string; messageId: number }
@@ -73,4 +74,6 @@ export type State =
   | { name: 'link_items'; checkId: number; saleId: number }
   | { name: 'sale_draft'; draft: SaleDraft; asking?: 'amount' | 'customer' | 'paid' | 'edit' }
   | { name: 'debt_amount'; customerId: number }
+  | { name: 'account_phone'; shopId: number }
+  | { name: 'debt_credit'; creditId: number }
   | { name: 'pin_gate'; purpose: Gated };

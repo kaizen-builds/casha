@@ -19,8 +19,12 @@ export interface Config {
   /** Enables the hidden /sim_credit command that adds test credits to the feed. */
   simCreditEnabled: boolean;
   port?: number;
+  /** Paystack secret key (use sk_test_... for the demo). Turns on per-shop Casha accounts and the webhook. */
   paystackSecretKey?: string;
-  paystackShopId?: number;
+  /** Bank for new shop accounts. Defaults to test-bank with a test key. */
+  paystackPreferredBank?: string;
+  /** Paystack needs an email per customer; Casha makes one per shop at this domain. */
+  paystackEmailDomain: string;
   reminderHourLocal: number;
   pinUnlockMinutes: number;
   maxVoiceSeconds: number;
@@ -82,7 +86,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     simCreditEnabled: (env.SIM_CREDIT_ENABLED ?? 'true').toLowerCase() === 'true',
     port: env.PORT ? Number(env.PORT) : undefined,
     paystackSecretKey: env.PAYSTACK_SECRET_KEY?.trim() || undefined,
-    paystackShopId: env.PAYSTACK_SHOP_ID ? Number(env.PAYSTACK_SHOP_ID) : undefined,
+    paystackPreferredBank: env.PAYSTACK_PREFERRED_BANK?.trim() || undefined,
+    paystackEmailDomain: env.PAYSTACK_EMAIL_DOMAIN?.trim() || 'example.com',
     reminderHourLocal: Number(env.REMINDER_HOUR ?? 9),
     pinUnlockMinutes: Number(env.PIN_UNLOCK_MINUTES ?? 10),
     maxVoiceSeconds: Number(env.MAX_VOICE_SECONDS ?? 120),

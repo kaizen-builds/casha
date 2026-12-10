@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS shops (
   pin_hash TEXT,
   staff_invite_code TEXT UNIQUE,
   created_at TEXT NOT NULL
+  -- Paystack account columns (owner_phone, paystack_customer_code, paystack_customer_id,
+  -- account_number, account_bank, account_name) are added by migrate() below.
 );
 
 CREATE TABLE IF NOT EXISTS users (
@@ -37,7 +39,7 @@ CREATE TABLE IF NOT EXISTS credits (
   bank TEXT,
   reference TEXT,
   narration TEXT,
-  source TEXT NOT NULL,                    -- sim | paystack | sms
+  source TEXT NOT NULL,                    -- sim | paystack
   received_at TEXT NOT NULL,
   claimed_check_id INTEGER,                -- set once; a credit can only be claimed one time
   created_at TEXT NOT NULL
@@ -118,5 +120,24 @@ export function openDatabase(path: string): DB {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+/** Adds columns that later versions introduced, so an existing database keeps working after an upgrade. */
+function migrate(db: DB): void {
+  const shopColumns: Record<string, string> = {
+    owner_phone: 'TEXT',
+    paystack_customer_code: 'TEXT',
+    paystack_customer_id: 'INTEGER',
+    account_number: 'TEXT',
+    account_bank: 'TEXT',
+    account_name: 'TEXT',
+  };
+  const have = new Set((db.prepare('PRAGMA table_info(shops)').all() as { name: string }[]).map((c) => c.name));
+  for (const [col, type] of Object.entries(shopColumns)) {
+    if (!have.has(col)) db.exec(`ALTER TABLE shops ADD COLUMN ${col} ${type}`);
+  }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_shops_account ON shops(account_number) WHERE account_number IS NOT NULL');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_shops_customer ON shops(paystack_customer_code)');
 }
