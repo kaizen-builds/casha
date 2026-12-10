@@ -75,15 +75,22 @@ export type WebhookOutcome =
  * Stores a charge.success against the shop that owns the receiving account (or the Paystack customer),
  * once per Paystack reference. Anything else is acknowledged and ignored.
  */
-export function storePaystackEvent(repo: Repo, body: unknown): WebhookOutcome {
+export function storePaystackEvent(
+  repo: Repo,
+  body: unknown,
+  opts: { source?: 'paystack' | 'sim'; fallbackShopId?: number } = {},
+): WebhookOutcome {
   const credit = paystackEventToCredit(body);
   if (!credit) return { kind: 'ignored', reason: 'not a successful NGN charge' };
   // The receiving account number decides; the Paystack customer is only used when the event has no account number.
+  // fallbackShopId is only for /sim_credit on a shop that has no Casha account number yet.
   const shop = credit.receiverAccount
     ? repo.shopByAccountNumber(credit.receiverAccount)
     : credit.customerCode
       ? repo.shopByPaystackCustomer(credit.customerCode)
-      : undefined;
+      : opts.fallbackShopId !== undefined
+        ? repo.getShop(opts.fallbackShopId)
+        : undefined;
   if (!shop) return { kind: 'ignored', reason: 'no shop owns that account' };
   const { credit: row, isNew } = repo.addCreditOnce({
     shopId: shop.id,
@@ -93,7 +100,38 @@ export function storePaystackEvent(repo: Repo, body: unknown): WebhookOutcome {
     reference: credit.reference,
     narration: credit.narration,
     receivedAt: credit.receivedAt,
-    source: 'paystack',
+    source: opts.source ?? 'paystack',
   });
   return isNew ? { kind: 'stored', credit: row } : { kind: 'duplicate', credit: row };
+}
+
+/**
+ * Builds a Paystack-shaped charge.success body for the /sim_credit demo command, so a fake credit
+ * goes through exactly the same parsing, routing, idempotency and announcement as a real webhook.
+ */
+export function simulatedChargeSuccess(input: {
+  amountKobo: number;
+  senderName: string;
+  bank?: string;
+  reference: string;
+  paidAt: string;
+  receiverAccount?: string | null;
+}): unknown {
+  return {
+    event: 'charge.success',
+    data: {
+      amount: input.amountKobo,
+      currency: 'NGN',
+      reference: input.reference,
+      paid_at: input.paidAt,
+      status: 'success',
+      channel: 'dedicated_nuban',
+      authorization: {
+        sender_name: input.senderName,
+        sender_bank: input.bank ?? null,
+        narration: 'Casha test credit',
+        receiver_bank_account_number: input.receiverAccount ?? null,
+      },
+    },
+  };
 }

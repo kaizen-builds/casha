@@ -11,6 +11,7 @@ import { localDate, localHour, localTime, periodRange, prettyDate, resolveDueDat
 import { hashPin, looksLikePin, pinProblem, verifyPin } from '../security/pin.js';
 import { fakeReceiptFlags, matchEvidence, recentCreditsFrom, type Evidence, type Flag } from '../feed/matcher.js';
 import { parseSimCredit } from '../feed/simCredit.js';
+import { simulatedChargeSuccess, storePaystackEvent } from '../feed/paystackWebhook.js';
 import { messages, esc, type Messages } from '../i18n/messages.js';
 import { renderDailyChart, renderSummaryChart } from '../charts/salesChart.js';
 import { exportShopCsv } from '../export/csv.js';
@@ -171,15 +172,19 @@ export class Engine {
       const now = this.now();
       const parsed = parseSimCredit(args, now, zoneOffsetMinutes(now, this.options.timezone));
       if ('error' in parsed) return [text(m.simUsage)];
-      const credit = this.repo.addCredit({
-        shopId: c.shop.id,
+      // Same path as a real Paystack webhook: a charge.success body → parse → route by account → store once.
+      const body = simulatedChargeSuccess({
         amountKobo: parsed.amountKobo,
         senderName: parsed.senderName,
         bank: parsed.bank,
-        reference: parsed.reference,
-        source: 'sim',
-        receivedAt: (parsed.receivedAt ?? now).toISOString(),
+        reference: parsed.reference ?? `SIM-${now.getTime().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`,
+        paidAt: (parsed.receivedAt ?? now).toISOString(),
+        receiverAccount: c.shop.account_number,
       });
+      const outcome = storePaystackEvent(this.repo, body, { source: 'sim', fallbackShopId: c.shop.id });
+      if (outcome.kind === 'ignored') return [text(m.simUsage)];
+      if (outcome.kind === 'duplicate') return [text(m.simDuplicate)];
+      const credit = outcome.credit;
       // Delete the command so the hidden demo step does not show up in a screen recording,
       // then announce the money exactly as a real Paystack credit would be announced.
       const announced = this.announceCredit(credit.id).flatMap((a) =>
@@ -252,7 +257,13 @@ export class Engine {
   private async onPhoto(u: UserRow, image: Buffer, mimeType: string, caption?: string): Promise<Outgoing[]> {
     const c = this.ctxFor(u, caption ? languageSignal(caption) : undefined);
     if (!this.ready(c)) return [text(c.m.notRegistered)];
-    const reading = await this.ai.readReceipt(image, mimeType, caption);
+    const nowD = this.now();
+    const reading = await this.ai.readReceipt(image, mimeType, caption, {
+      now: `${localDate(nowD, this.options.timezone)} ${localTime(nowD, this.options.timezone)}`,
+      timezone: this.options.timezone,
+      shopAccount: c.shop.account_number ? { number: c.shop.account_number, bank: c.shop.account_bank ?? '', name: c.shop.account_name ?? '' } : null,
+      testMode: !!this.paystack?.testMode || !c.shop.account_number,
+    });
     if (!reading) return [text(c.m.mediaDown)];
     if (!reading.is_payment_receipt) return [text(c.m.unreadable)];
     const ev: Evidence = {

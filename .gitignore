@@ -8,3 +8,5 @@ data/
 .env
 out/
 data/
+sim-output
+bot.log

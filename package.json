@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.check.json",
     "test": "vitest run",
     "chat": "tsx scripts/cli.ts",
-    "seed-demo": "tsx scripts/seed-demo.ts"
+    "seed-demo": "tsx scripts/seed-demo.ts",
+    "sim": "tsx scripts/sim.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",

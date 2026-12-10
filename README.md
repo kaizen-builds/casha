@@ -57,20 +57,28 @@ You need Node 22+ and ffmpeg.
 ```bash
 npm install
 cp .env.example .env        # fill in what you have
-npm test                    # 60 tests, AI and Paystack stubbed, no keys needed
+npm test                    # 64 tests, AI and Paystack stubbed, no keys needed
+npm run sim                 # scripted end-to-end demo with the real AI chain (alerts, receipts, voice, reports)
 npm run chat                # talk to Casha in the terminal (test feed, no Telegram)
 npm run dev                 # the real bot, with TELEGRAM_BOT_TOKEN in .env
 ```
 
 Paystack can't reach your laptop, so the money-landed ping only works locally through
-`/sim_credit 85000 CHINEDU OKAFOR GTBank`. On Railway it works for real.
+`/sim_credit 85000 CHINEDU OKAFOR GTBank`. That command builds a Paystack-shaped `charge.success`
+event and sends it through the same parse → route-by-account → store-once → announce code as the
+real webhook, so the demo shows exactly what a real payment does. On Railway it works for real.
+
+`TELEGRAM_BOT_TOKEN` may hold the whole pasted BotFather message; Casha pulls the token out of it.
+The HTTP server (`GET /health`, `POST /webhooks/paystack`) always starts, on `PORT` (8080 locally).
 
 ## Deploy on Railway (your checklist)
 
 Your keys go into Railway's Variables only. Don't paste them in chat or commit them to the code.
 
 1. In Railway: **New Project → Deploy from GitHub repo** and pick your `casha` repo.
-2. Add a **volume** to the service, mounted at `/data` (the SQLite file lives there).
+2. Add a **volume** to the service, mounted at `/data`. The Dockerfile sets `DATA_DIR=/data`, so the
+   SQLite file lives at `/data/casha.db` and survives redeploys. (The Dockerfile is needed because
+   voice notes need ffmpeg.)
 3. In **Variables**, paste your four keys: `TELEGRAM_BOT_TOKEN` (from @BotFather),
    `OPENSERV_API_KEY`, `GEMINI_API_KEY`, and `PAYSTACK_SECRET_KEY` (your Paystack **test**
    secret key, starting `sk_test_`).
@@ -111,6 +119,8 @@ feed, and `/account` tries again.
 - **Not built:** pay links per order, WhatsApp, Monnify for same-day payout, reading the NIP
   session ID on receipts.
 - The Docker image was written but not built in my sandbox; Railway builds it.
+- Before deploying to Railway, stop any copy of the bot running elsewhere with the same token:
+  Telegram only allows one long-polling client per bot.
 
 ## Project layout
 

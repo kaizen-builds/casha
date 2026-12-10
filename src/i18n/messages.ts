@@ -288,6 +288,7 @@ export function messages(lang: Lang) {
 
     // Demo feed
     simUsage: 'Usage: /sim_credit 85000 CHINEDU OKAFOR GTBank [ref=ABC123] [at=14:05]',
+    simDuplicate: P ? 'That ref don already enter before. Same payment no fit count two times.' : 'That reference was already recorded. The same payment never counts twice.',
     simDisabled: P ? 'Test feed command no dey on for this server.' : 'The test feed command is turned off on this server.',
 
     buttons: {

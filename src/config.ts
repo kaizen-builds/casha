@@ -30,6 +30,23 @@ export interface Config {
   maxVoiceSeconds: number;
 }
 
+/**
+ * TELEGRAM_BOT_TOKEN sometimes holds the whole pasted BotFather message. Pull out just the token.
+ * Never log the value.
+ */
+export function extractTelegramToken(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const m = raw.match(/\d{6,12}:[A-Za-z0-9_-]{30,}/);
+  return m ? m[0] : undefined;
+}
+
+/** Where the SQLite file lives. DATA_DIR (e.g. a Railway volume at /data) wins over DATABASE_PATH. */
+export function databasePathFromEnv(env: NodeJS.ProcessEnv): string {
+  const dir = env.DATA_DIR?.trim();
+  if (dir) return `${dir.replace(/\/+$/, '')}/casha.db`;
+  return env.DATABASE_PATH?.trim() || './data/casha.db';
+}
+
 function required(env: NodeJS.ProcessEnv, key: string): string {
   const v = env[key]?.trim();
   if (!v) throw new Error(`Missing required environment variable ${key}. See .env.example.`);
@@ -64,7 +81,15 @@ export function aiBackendsFromEnv(env: NodeJS.ProcessEnv): AiBackendConfig[] {
       apiKey: geminiKey,
       // Google's OpenAI-compatible endpoint, so the same client code works.
       baseURL: env.GEMINI_BASE_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai/',
-      model: env.GEMINI_MODEL?.trim() || 'gemini-3-flash-preview',
+      model: env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash',
+      handles: ['text', 'image', 'audio'],
+    });
+    // Same key, lighter model: used when the main Gemini model is missing (404) or rate-limited (429).
+    backends.push({
+      name: 'gemini-direct-lite',
+      apiKey: geminiKey,
+      baseURL: env.GEMINI_BASE_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai/',
+      model: env.GEMINI_FALLBACK_MODEL?.trim() || 'gemini-3.5-flash-lite',
       handles: ['text', 'image', 'audio'],
     });
   }
@@ -77,14 +102,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     console.warn('[casha] No AI keys set. Text falls back to the built-in rule parser; photos and voice notes will not work.');
   }
   return {
-    telegramToken: required(env, 'TELEGRAM_BOT_TOKEN'),
+    telegramToken: (() => {
+      const t = extractTelegramToken(required(env, 'TELEGRAM_BOT_TOKEN'));
+      if (!t) throw new Error('TELEGRAM_BOT_TOKEN is set but no bot token (123456:ABC...) was found in it.');
+      return t;
+    })(),
     ai,
     aiTimeoutMs: Number(env.AI_TIMEOUT_MS ?? 30000),
-    databasePath: env.DATABASE_PATH?.trim() || './data/casha.db',
+    databasePath: databasePathFromEnv(env),
     ffmpegPath: env.FFMPEG_PATH?.trim() || 'ffmpeg',
     timezone: env.TIMEZONE?.trim() || 'Africa/Lagos',
     simCreditEnabled: (env.SIM_CREDIT_ENABLED ?? 'true').toLowerCase() === 'true',
-    port: env.PORT ? Number(env.PORT) : undefined,
+    // The HTTP server (health + Paystack webhook) always runs; Railway sets PORT, locally it's 8080.
+    port: Number(env.PORT || 8080),
     paystackSecretKey: env.PAYSTACK_SECRET_KEY?.trim() || undefined,
     paystackPreferredBank: env.PAYSTACK_PREFERRED_BANK?.trim() || undefined,
     paystackEmailDomain: env.PAYSTACK_EMAIL_DOMAIN?.trim() || 'example.com',

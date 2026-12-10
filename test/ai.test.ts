@@ -28,7 +28,8 @@ describe('AI fallback chain', () => {
     expect(chain.map((b) => [b.name, b.model, b.handles.join('+')])).toEqual([
       ['openserv-primary', 'gemini-3-flash-preview', 'text+image+audio'],
       ['openserv-fast-text', 'gpt-5.4-mini', 'text'],
-      ['gemini-direct', 'gemini-3-flash-preview', 'text+image+audio'],
+      ['gemini-direct', 'gemini-3.5-flash', 'text+image+audio'],
+      ['gemini-direct-lite', 'gemini-3.5-flash-lite', 'text+image+audio'],
     ]);
     expect(chain[0].baseURL).toBe('https://inference-api.openserv.ai/v1');
   });

@@ -24,6 +24,22 @@ Rules:
 - Keep customer names as written (e.g. "Mama Ngozi").`;
 }
 
+export interface ReceiptContext {
+  /** Current local date and time, e.g. "2026-12-10 23:40". */
+  now: string;
+  timezone: string;
+  /** The shop's own Casha account, so it is not flagged as odd. */
+  shopAccount?: { number: string; bank: string; name: string } | null;
+  testMode?: boolean;
+}
+
+export function receiptSystemPrompt(ctx?: ReceiptContext): string {
+  if (!ctx) return RECEIPT_SYSTEM_PROMPT;
+  const acct = ctx.shopAccount ? `\nThe shop's own Casha account is ${ctx.shopAccount.number} at ${ctx.shopAccount.bank} (${ctx.shopAccount.name}). A receipt paying into it is normal, so don't flag that account or bank as suspicious.` : '';
+  const test = ctx.testMode ? '\nThis shop runs in Paystack TEST mode, so "Test Bank" is a normal bank name here.' : '';
+  return `${RECEIPT_SYSTEM_PROMPT}\n\nRight now it is ${ctx.now} (${ctx.timezone}). Only call a time "in the future" if it is later than that.${acct}${test}`;
+}
+
 export const RECEIPT_SYSTEM_PROMPT = `You read payment evidence that a customer showed a Nigerian vendor: a bank app "Transfer Successful" screenshot, a bank SMS, or a receipt.
 Return JSON only. Extract exactly what is visible, never invent values.
 - amount: naira as a plain number.

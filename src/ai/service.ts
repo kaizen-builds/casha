@@ -8,7 +8,7 @@ import {
   type ReceiptReading,
   type TextIntent,
 } from './schemas.js';
-import { intentSystemPrompt, RECEIPT_SYSTEM_PROMPT, TRANSCRIBE_PROMPT } from './prompts.js';
+import { intentSystemPrompt, receiptSystemPrompt, TRANSCRIBE_PROMPT, type ReceiptContext } from './prompts.js';
 import { ruleParse } from './ruleParser.js';
 
 export interface IntentContext {
@@ -20,7 +20,7 @@ export interface IntentContext {
 /** What the engine needs from AI. Tests replace this with a stub. */
 export interface Ai {
   parseText(text: string, ctx: IntentContext): Promise<TextIntent>;
-  readReceipt(image: Buffer, mimeType: string, caption?: string): Promise<ReceiptReading | null>;
+  readReceipt(image: Buffer, mimeType: string, caption?: string, ctx?: ReceiptContext): Promise<ReceiptReading | null>;
   transcribe(mp3: Buffer): Promise<string | null>;
 }
 
@@ -59,12 +59,12 @@ export class AiService implements Ai {
     return result ?? ruleParse(text);
   }
 
-  async readReceipt(image: Buffer, mimeType: string, caption?: string): Promise<ReceiptReading | null> {
+  async readReceipt(image: Buffer, mimeType: string, caption?: string, ctx?: ReceiptContext): Promise<ReceiptReading | null> {
     const parts: ContentPart[] = [{ type: 'image', mimeType, base64: image.toString('base64') }];
     if (caption) parts.push({ type: 'text', text: `Vendor's caption: ${caption}` });
     return this.firstThatWorks('image', async (b) => {
       const raw = await b.complete({
-        system: RECEIPT_SYSTEM_PROMPT,
+        system: receiptSystemPrompt(ctx),
         parts,
         jsonSchema: { name: 'casha_receipt', schema: RECEIPT_JSON_SCHEMA as unknown as Record<string, unknown> },
       });
