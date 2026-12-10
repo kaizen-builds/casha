@@ -22,7 +22,7 @@ describe('payment check', () => {
     const t = await ready();
     const sim = await t.cmd(OWNER, 'sim_credit', '85000 CHINEDU OKAFOR GTBank');
     expect(sim[0]).toMatchObject({ type: 'delete' });
-    expect(texts(sim)).toMatch(/🧪 💰 <b>₦85,000 from CHINEDU OKAFOR landed<\/b> in your Casha account \(GTBank\) · 2:14pm/);
+    expect(texts(sim)).toMatch(/💰 <b>₦85,000 received<\/b>\nFrom CHINEDU OKAFOR · GTBank · 2:14pm/);
     expect(button(sim, 'cr:sale:')).toBeTruthy();
 
     t.advance(60_000);

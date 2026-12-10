@@ -44,18 +44,10 @@ export function messages(lang: Lang) {
       : 'That PIN is too easy to guess (like 1234 or 0000). Pick another 4 digits.',
     pinConfirm: P ? 'Send the same PIN again to confirm.' : 'Send the same PIN again to confirm.',
     pinMismatch: P ? 'The two PIN no match. Make we start again: send new 4-digit PIN.' : "The two PINs don't match. Let's start again: send a new 4-digit PIN.",
-    onboarded: (shop: string, live: boolean) =>
-      (P ? `✅ <b>${esc(shop)}</b> don set!\n` : `✅ <b>${esc(shop)}</b> is set up!\n`) +
-      (live
-        ? P
-          ? '💰 Anytime money land for your Casha account, I go ping you sharp sharp. <b>No check screenshot. Wait for Casha.</b>\n'
-          : "💰 Whenever money lands in your Casha account, I'll ping you right away. <b>Don't check the screenshot. Wait for Casha.</b>\n"
-        : P
-          ? '🧪 Test mode: Casha account never on for this server, so money go come from the test feed.\n'
-          : "🧪 Test mode: Casha accounts aren't on for this server, so money comes from the test feed.\n") +
-      (P
-        ? '\nTry am:\n• "Mama Ngozi carry 3 paint for credit, 15k, she go pay Friday"\n• "Who dey owe me?"\n• "Wetin I sell today?"\n• Forward receipt if customer say e don pay\n\n/account show your account again · /addstaff add staff'
-        : '\nTry:\n• "Mama Ngozi took 3 paint on credit, 15k, she\'ll pay Friday"\n• "Who owes me?"\n• "What did I sell today?"\n• Forward a receipt if a customer says they paid\n\n/account shows your account again · /addstaff adds staff'),
+    onboarded: (shop: string, _live: boolean) =>
+      P
+        ? `✅ <b>${esc(shop)}</b> don ready!\nAnytime customer pay, I go message you here sharp sharp. <b>Only release goods after my message.</b>\n\nTap <b>Menu</b> below to see wetin I fit do.`
+        : `✅ <b>${esc(shop)}</b> is ready!\nWhen a customer pays, I'll message you here right away. <b>Only release goods after my message.</b>\n\nTap <b>Menu</b> below to see what I can do.`,
     askPhone: P
       ? '📱 Last step: send your phone number (like 08031234567). Paystack need am to open your Casha account.'
       : '📱 Last step: send your phone number (like 08031234567). Paystack needs it to open your Casha account.',
@@ -146,10 +138,10 @@ export function messages(lang: Lang) {
 
     // Money landing in the Casha account
     landed: (amount: number, sender: string, bank: string | undefined, time: string, test: boolean) =>
-      (test ? '🧪 ' : '') +
-      (P
-        ? `💰 <b>${n(amount)} from ${esc(sender)} don land</b> for your Casha account${bank ? ` (${esc(bank)})` : ''} · ${time}. Release goods.`
-        : `💰 <b>${n(amount)} from ${esc(sender)} landed</b> in your Casha account${bank ? ` (${esc(bank)})` : ''} · ${time}. Release the goods.`),
+      (P ? `💰 <b>${n(amount)} don enter</b>\n` : `💰 <b>${n(amount)} received</b>\n`) +
+      `${P ? 'From' : 'From'} ${esc(sender)}${bank ? ` · ${esc(bank)}` : ''} · ${time}\n` +
+      (P ? '✅ <b>Release goods.</b>' : '✅ <b>Release the goods.</b>') +
+      (test ? (P ? '\n<i>(test money)</i>' : '\n<i>(test payment)</i>') : ''),
     landedAsk: P ? 'Wetin be this money?' : 'What is this money for?',
     creditRecorded: P ? 'This money don already enter your books.' : 'This money is already in your books.',
     askDebtPayer: (amount: number) => (P ? `Who pay the ${n(amount)}? Send the customer name.` : `Who paid the ${n(amount)}? Send the customer's name.`),
@@ -174,10 +166,10 @@ export function messages(lang: Lang) {
     flagOddRef: P ? 'The reference number no look like normal bank reference' : "The reference doesn't look like a normal bank reference",
     staffPaidNote: P ? '(Staff check. The owner go see am.)' : '(Staff check. The owner will see this.)',
     savedAsSale: (amount: number, customer: string) =>
-      P ? `🧾 I don save am as sale: ${n(amount)} · ${esc(customer)} · verified ✅` : `🧾 Saved as a sale: ${n(amount)} · ${esc(customer)} · verified ✅`,
-    askLinkItems: P ? 'Wetin dem buy? Reply with the items make I link this payment to the order, or tap Skip.' : 'What did they buy? Reply with the items to link this payment to the order, or tap Skip.',
+      P ? `🧾 Saved: ${n(amount)} sale from ${esc(customer)} ✅` : `🧾 Saved: ${n(amount)} sale from ${esc(customer)} ✅`,
+    askLinkItems: P ? 'Wetin dem buy? Type am if you want (like "2 bag rice"), or tap Done.' : 'What did they buy? Type it if you like (e.g. "2 bags of rice"), or tap Done.',
     linked: (items: string, amount: number, customer: string) => `🔗 ${P ? 'Linked' : 'Linked'}: ${esc(items)} · ${n(amount)} · ${esc(customer)}`,
-    linkSkipped: P ? 'Okay. The sale dey saved without items.' : 'Okay. The sale is saved without items.',
+    linkSkipped: P ? '👍 Saved.' : '👍 Saved.',
     overpayment: (claimedTotal: number | undefined, sender: string, lines: string[], totalSeen: number) =>
       (P
         ? `🛑 <b>No refund anything yet.</b> "I send too much, send back the extra" na common trick.\n`
@@ -294,14 +286,14 @@ export function messages(lang: Lang) {
       save: '✅ Save',
       edit: '✏ Edit',
       cancel: '❌ Cancel',
-      skip: P ? 'Skip' : 'Skip',
+      skip: P ? '👍 Done' : '👍 Done',
       recheck: P ? '🔄 Check again' : '🔄 Check again',
       paid: P ? '💵 E pay' : '💵 Paid',
       credit: P ? '📒 Credit' : '📒 Credit',
       delete: '🗑 Delete',
       remove: (name: string) => `➖ ${name}`.slice(0, 60),
-      recordSale: P ? '🧾 Na sale' : '🧾 A sale',
-      debtPayment: P ? '💳 Na debt payment' : '💳 A debt payment',
+      recordSale: P ? '🧾 Na sale' : '🧾 It’s a sale',
+      debtPayment: P ? '💳 Na debt dem pay' : '💳 Debt payment',
     },
   };
 }

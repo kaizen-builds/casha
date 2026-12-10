@@ -16,7 +16,7 @@ describe('onboarding', () => {
     expect(texts(await t.text(OWNER, '9173'))).toMatch(/don't match/);
     await t.text(OWNER, PIN);
     const done = await t.text(OWNER, PIN);
-    expect(texts(done)).toMatch(/Emmy Provisions<\/b> is set up/);
+    expect(texts(done)).toMatch(/Emmy Provisions<\/b> is ready/);
 
     const shop = t.repo.getShop(t.repo.getUser(OWNER.id)!.shop_id!)!;
     expect(shop.pin_hash).toMatch(/^scrypt\$/);

@@ -69,7 +69,7 @@ describe('Casha account per shop', () => {
     paystack.failNext = 1;
     const t = setup('2026-12-10T13:14:00Z', { paystack });
     const out = await t.onboard();
-    expect(texts(out)).toMatch(/couldn't open your Casha account[\s\S]*is set up/);
+    expect(texts(out)).toMatch(/couldn't open your Casha account[\s\S]*is ready/);
     expect(texts(out)).toMatch(/test feed/); // no account yet, so it says money comes from the test feed
     expect(texts(await t.cmd(OWNER, 'account'))).toMatch(/9930000001/);
   });
@@ -125,9 +125,9 @@ describe('Paystack webhook', () => {
       const msgs = t.engine.announceCredit(credits[0].id);
       const owner = msgs.find((m) => m.chatId === OWNER.id)!;
       const staff = msgs.find((m) => m.chatId === STAFF.id)!;
-      expect(texts(owner.messages)).toMatch(/🧪 💰 <b>₦85,000 from CHINEDU OKAFOR landed<\/b> in your Casha account \(GTBank\) · 2:14pm\. Release the goods\./);
+      expect(texts(owner.messages)).toMatch(/💰 <b>₦85,000 received<\/b>\nFrom CHINEDU OKAFOR · GTBank · 2:14pm\n✅ <b>Release the goods\.<\/b>\n<i>\(test payment\)<\/i>/);
       expect(buttons(owner.messages).map((b) => b.data)).toEqual([`cr:sale:${credits[0].id}`, `cr:debt:${credits[0].id}`]);
-      expect(texts(staff.messages)).toMatch(/₦85,000 from CHINEDU OKAFOR landed/);
+      expect(texts(staff.messages)).toMatch(/₦85,000 received<\/b>\nFrom CHINEDU OKAFOR/);
       expect(buttons(staff.messages)).toEqual([]);
     } finally {
       server.close();
@@ -145,7 +145,7 @@ describe('money that landed', () => {
   it('books a landed credit as a verified sale, once', async () => {
     const { t, out } = await landed('85000', 'CHINEDU OKAFOR GTBank');
     const sale = await t.tap(OWNER, button(out, 'cr:sale:'));
-    expect(texts(sale)).toMatch(/Saved as a sale: ₦85,000 · Chinedu Okafor · verified ✅/);
+    expect(texts(sale)).toMatch(/Saved: ₦85,000 sale from Chinedu Okafor ✅/);
     expect(texts(await t.text(OWNER, '2 bag cement'))).toMatch(/Linked: 2 bag cement · ₦85,000 · Chinedu Okafor/);
     expect(t.repo.allSales(1)[0]).toMatchObject({ verified: 1, items: '2 bag cement' });
 

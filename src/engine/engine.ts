@@ -507,7 +507,7 @@ export class Engine {
         messages: [
           {
             type: 'text',
-            text: `${line}\n${m.landedAsk}`,
+            text: line,
             buttons: [[{ text: m.buttons.recordSale, data: `cr:sale:${credit.id}` }, { text: m.buttons.debtPayment, data: `cr:debt:${credit.id}` }]],
           },
         ],
@@ -549,10 +549,8 @@ export class Engine {
     });
     this.repo.updateCheck(check.id, { sale_id: sale.id });
     this.setState(c.u.id, { name: 'link_items', checkId: check.id, saleId: sale.id });
-    return [
-      text(m.savedAsSale(credit.amount_kobo, customer.name)),
-      { type: 'text', text: m.askLinkItems, buttons: [[{ text: m.buttons.skip, data: `lnk:skip:${check.id}` }]] },
-    ];
+    // One message: saved, plus an optional "what did they buy?" the owner can ignore.
+    return [{ type: 'text', text: `${m.savedAsSale(credit.amount_kobo, customer.name)}\n${m.askLinkItems}`, buttons: [[{ text: m.buttons.skip, data: `lnk:skip:${check.id}` }]] }];
   }
 
   // ------------------------------------------------------------------ PIN gate
@@ -684,9 +682,11 @@ export class Engine {
       });
       this.repo.updateCheck(check.id, { sale_id: sale.id });
       this.setState(c.u.id, { name: 'link_items', checkId: check.id, saleId: sale.id });
-      out.push(text(verdictLine + flagLines + staffNote));
-      out.push(text(m.savedAsSale(cr.amount_kobo, customer.name)));
-      out.push({ type: 'text', text: m.askLinkItems, buttons: [[{ text: m.buttons.skip, data: `lnk:skip:${check.id}` }]] });
+      out.push({
+        type: 'text',
+        text: `${verdictLine}${flagLines}${staffNote}\n\n${m.savedAsSale(cr.amount_kobo, customer.name)}\n${m.askLinkItems}`,
+        buttons: [[{ text: m.buttons.skip, data: `lnk:skip:${check.id}` }]],
+      });
     } else {
       if (verdict === 'not_found') verdictLine = m.notFound;
       else if (verdict === 'amount_mismatch' && result.nearest) verdictLine = m.amountMismatch(ev.amountKobo ?? 0, result.nearest.amount_kobo, result.nearest.sender_name);
