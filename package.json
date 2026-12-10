@@ -1,0 +1,36 @@
+{
+  "name": "casha",
+  "version": "0.1.0",
+  "description": "Casha: no credit, no goods. AI shop assistant on Telegram for Nigerian vendors (test mode).",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "vitest run",
+    "chat": "tsx scripts/cli.ts",
+    "seed-demo": "tsx scripts/seed-demo.ts"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10",
+    "grammy": "^1.48.0",
+    "openai": "^7.72.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}
