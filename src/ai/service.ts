@@ -44,10 +44,13 @@ export class AiService implements Ai {
 
   private async firstThatWorks<T>(kind: 'text' | 'image' | 'audio', run: (b: ChatBackend) => Promise<T>): Promise<T | null> {
     for (const b of this.backends.filter((x) => x.handles.includes(kind))) {
+      const t0 = Date.now();
       try {
-        return await run(b);
+        const out = await run(b);
+        console.log(`[perf] ai ${b.name} ${kind} ok in ${Date.now() - t0}ms`);
+        return out;
       } catch (err) {
-        this.log(`[ai] ${b.name} failed for ${kind}: ${(err as Error).message}`);
+        this.log(`[ai] ${b.name} failed for ${kind} after ${Date.now() - t0}ms: ${(err as Error).message}`);
       }
     }
     return null;

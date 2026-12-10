@@ -56,8 +56,12 @@ export function createBot(token: string, engine: Engine): Bot {
   const run = async (ctx: Context, incoming: Incoming) => {
     if (!ctx.from || !ctx.chat) return;
     void typing(ctx);
+    const t0 = Date.now();
     const outs = await engine.handle({ id: ctx.from.id, firstName: ctx.from.first_name }, incoming);
+    const t1 = Date.now();
     await deliver(bot, ctx.chat.id, outs);
+    // Where the time went, per message: thinking (AI, database, chart) vs sending to Telegram.
+    console.log(`[perf] ${incoming.type} handled in ${t1 - t0}ms, sent in ${Date.now() - t1}ms`);
   };
 
   for (const command of COMMANDS) {
